@@ -23,11 +23,11 @@
           vendorHash = "sha256-hYELoFa+ppt/C6GM+ld+bZS9xSJoBGauwLWEu1UQxnM=";
           subPackages = [ "cmd/redeem" ];
 
-          preCheck = pkgs.lib.optionalString pkgs.stdenv.isDarwin ''
+          preCheck = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
             export TMPDIR="$(cd "$TMPDIR" && pwd -P)"
             export REDEEM_TEST_KITTY=${pkgs.lib.getExe pkgs.kitty}
           '';
-          postCheck = pkgs.lib.optionalString pkgs.stdenv.isDarwin ''
+          postCheck = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
             go test ./internal/mirror -run '^TestKittyLaunch' -count=1
           '';
 
@@ -61,7 +61,7 @@
         };
 
         checks = {
-        packaged-cli = pkgs.runCommand "terminal-redeemer-packaged-cli" { } (if pkgs.stdenv.isDarwin then ''
+        packaged-cli = pkgs.runCommand "terminal-redeemer-packaged-cli" { } (if pkgs.stdenv.hostPlatform.isDarwin then ''
           ${self.packages.${system}.terminal-redeemer}/bin/redeem --help | grep -q 'macOS client'
           ${self.packages.${system}.terminal-redeemer}/bin/redeem mirror new --host source-example --dry-run > plan
           grep -q 'source-example' plan
@@ -94,7 +94,7 @@
           touch "$out"
         '');
 
-      } // pkgs.lib.optionalAttrs pkgs.stdenv.isDarwin {
+      } // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
         hm-client-eval =
           let
             home = home-manager.lib.homeManagerConfiguration {
@@ -124,7 +124,7 @@
           assert !(home.config.systemd.user.services ? terminal-redeemer-capture);
           assert cfg.mirror.openCommand == [ (pkgs.lib.getExe cfg.package) "mirror" "open" "--host" "source-example" ];
           pkgs.runCommand "terminal-redeemer-hm-client-eval" { } ''touch "$out"'';
-      } // pkgs.lib.optionalAttrs pkgs.stdenv.isLinux {
+      } // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
         hm-module-eval =
           let
             hmCfg = home-manager.lib.homeManagerConfiguration {
